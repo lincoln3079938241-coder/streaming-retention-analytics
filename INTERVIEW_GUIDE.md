@@ -2,13 +2,13 @@
 
 ## 30-second version
 
-I treated a near-perfect churn score as an audit problem. After removing a redundant derived field and verifying IDs, duplicates, preprocessing, and split boundaries, Random Forest still reached 0.998 AUC on an explicitly synthetic 5,000-row table. Removing the two dominant engagement signals cut AUC to 0.649, showing the generator—not production superiority—drives the score. Reviews remain a separate diagnostic track.
+I treated a near-perfect churn score as an audit problem. Random Forest reached 0.998 AUC on an explicitly synthetic table, while behavior ablation cut it to 0.649. Separately, I ran VADER on 140,433 real reviews, measured 61.20% agreement with the rating proxy, and genuinely compared LDA with NMF. NMF k=7 won on coherence, stability, and separation; billing/subscription contributed 23.33% of VADER-negative issue reviews and informed an experiment design—not an experiment result.
 
 ## 2-minute version
 
-The central decision was evidence restraint. The churn source is synthetic, all users are unique, and there is no time cutoff. I used an entity-level stratified holdout, kept preprocessing inside training Pipelines, removed a derived proxy, produced a confusion matrix, and ran a behavioral ablation. The model scores highly, but that is exactly why the project emphasizes external-validity risk. Separately, I summarized Google Play review ratings and five NMF themes without inventing a customer-level join.
+The central decision was evidence restraint. The churn source is synthetic, all users are unique, and there is no time cutoff, so the model is a generator audit rather than production evidence. The review track is completely separate. VADER text labels are compared with star bands as a proxy, not truth. On a fixed low-star sample I fit LDA and NMF for k=4–10, then selected using NPMI coherence, separation, and top-term stability. A Topic × Sentiment test includes effect size, and the highest-scale issue becomes a pre-registered payment-recovery experiment framework. Nothing is joined at user level and no uplift is claimed.
 
-## 15 questions
+## 20 questions
 
 ### 1. What is the target?
 
@@ -60,12 +60,44 @@ There is no shared user key; joining would fabricate evidence.
 
 ### 13. Is star sentiment an NLP model?
 
-No. It is a transparent 1–2 negative, 3 neutral, 4–5 positive rating band.
+No. It is a transparent 1–2 negative, 3 neutral, 4–5 positive comparison proxy.
 
-### 14. Are NMF topics root causes?
+### 14. What NLP sentiment did you implement?
+
+VADER compound sentiment on all 140,433 review texts, using ±0.05 thresholds for positive/negative and the middle band for neutral.
+
+### 15. How well did VADER match star bands?
+
+Exact three-class agreement was 61.20% and Cohen's kappa 0.357. Neither side is treated as human-annotated truth.
+
+### 16. Why VADER instead of a large transformer?
+
+It is lightweight, deterministic, appropriate for a reproducible portfolio baseline, and its lexicon limitations are easy to explain. Complexity was not the objective.
+
+### 17. Did you actually run LDA?
+
+Yes. I fit LDA and NMF for every k from 4 through 10 on the same fixed 30,000-row issue sample.
+
+### 18. Why did NMF win?
+
+NMF k=7 achieved NPMI 0.163, separation 0.938, and stability 1.000 versus LDA k=10 at 0.103, 0.752, and 0.326.
+
+### 19. What did Topic × Sentiment show?
+
+Billing/subscription contributed 23.33% of VADER-negative reviews, while a smaller bad-experience theme had the highest negative rate at 87.26%. Rate and volume imply different priorities.
+
+### 20. Was the topic association statistically significant?
+
+The chi-square p-value was below 0.001, but Cramer's V was only 0.139. Large samples make small associations detectable; this is not causality.
+
+### Appendix: Are NMF topics root causes?
 
 No. They are exploratory term groups requiring manual validation.
 
-### 15. What would make this deployable?
+### Appendix: What is the A/B test claim?
+
+Only that I designed a user-level payment-recovery experiment with a 24-hour primary metric, 7-day secondary metrics, guardrails, and a roughly 21K-user planning sample. It has not run.
+
+### Appendix: What would make this deployable?
 
 Timestamped outcomes, pre-outcome definitions, external/temporal validation, calibration, fairness review, and randomized interventions.

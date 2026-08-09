@@ -1,0 +1,9 @@
+{
+  "test": "chi-square test of association: selected topic assignment \u00d7 VADER sentiment label",
+  "chi_square": 2596.2343880707317,
+  "degrees_of_freedom": 12,
+  "p_value": 0.0,
+  "cramers_v": 0.1388232985570707,
+  "rows": 67358,
+  "interpretation": "descriptive association in public reviews; statistical significance does not imply a causal product effect"
+}

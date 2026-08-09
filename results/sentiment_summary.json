@@ -1,0 +1,22 @@
+{
+  "method": "VADER compound sentiment on public review text",
+  "thresholds": {
+    "negative": "compound <= -0.05",
+    "neutral": "-0.05 < compound < 0.05",
+    "positive": "compound >= 0.05"
+  },
+  "reviews_scored": 140433,
+  "agreement_with_rating_proxy": 0.6119715451496444,
+  "cohen_kappa": 0.35729162235810297,
+  "vader_label_share": {
+    "Negative": 0.30498529547898284,
+    "Neutral": 0.13516053918950674,
+    "Positive": 0.5598541653315104
+  },
+  "rating_proxy_is_ground_truth": false,
+  "limitations": [
+    "Star bands are a comparison proxy, not human-annotated truth.",
+    "VADER is lexicon-based and can miss sarcasm, context, mixed sentiment, and multilingual text.",
+    "Disagreement examples are anonymized excerpts and retain the review source licence."
+  ]
+}

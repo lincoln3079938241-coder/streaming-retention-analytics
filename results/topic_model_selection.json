@@ -1,0 +1,47 @@
+{
+  "topic_corpus": "Reviews rated 1–2 stars with non-empty text; VADER labels are analyzed independently within this issue-focused corpus",
+  "eligible_topic_rows": 67358,
+  "sample_rows": 30000,
+  "candidate_k": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "winner_method": "NMF",
+  "winner_k": 7,
+  "winner_coherence_npmi": 0.16275595982645366,
+  "winner_topic_separation": 0.9384730259868641,
+  "winner_topic_stability": 1.0,
+  "winner_cross_method_score": 0.7605288428503044,
+  "finalists": [
+    {
+      "method": "LDA",
+      "k": 10,
+      "coherence_npmi": 0.10325580816258041,
+      "topic_separation": 0.7524384412965375,
+      "fit_metric": 833.5008486481445,
+      "fit_metric_name": "perplexity",
+      "selection_score_within_method": 0.2613654184867148,
+      "topic_stability": 0.3256842830372242,
+      "cross_method_score": 0.5139663983503575
+    },
+    {
+      "method": "NMF",
+      "k": 7,
+      "coherence_npmi": 0.16275595982645366,
+      "topic_separation": 0.9384730259868641,
+      "fit_metric": 167.57367942106268,
+      "fit_metric_name": "reconstruction_error",
+      "selection_score_within_method": 0.3823742163231697,
+      "topic_stability": 1.0,
+      "cross_method_score": 0.7605288428503044
+    }
+  ],
+  "selection_rule": "Within each method: NPMI coherence + 0.25×separation with a small complexity penalty; across finalists: 55% rescaled coherence, 30% matched top-term stability, 15% separation.",
+  "time_analysis": "Monthly Topic × Sentiment exported when timestamp parses; rows with fewer than 30 reviews are flagged, not interpreted as trends.",
+  "limitations": "Topics are exploratory summaries of the low-star issue corpus. VADER labels are model outputs, not human truth, and topic-sentiment association is not causal."
+}

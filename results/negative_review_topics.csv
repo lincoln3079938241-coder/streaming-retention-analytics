@@ -1,6 +1,8 @@
-topic,top_terms,documents,share_pct
-Topic 4,"netflix, account, service, use, money, don, pay, subscription, just, payment",9466,31.553333333333335
-Topic 1,"update, screen, working, phone, fix, video, play, work, doesn, black",7714,25.71333333333333
-Topic 2,"movies, good, shows, watch, series, like, movie, new, available, shows movies",6427,21.423333333333332
-Topic 3,"app, open, open app, worst, worst app, uninstall, opening, netflix app, error, app working",5362,17.87333333333333
-Topic 5,"bad, bad app, experience, bad experience, really, really bad, payment, app bad, quality, bad service",1031,3.4366666666666665
+topic_label,vader_negative_reviews,negative_review_contribution,topic_id,top_terms
+T5 · Overall negative experience,1972,0.05778246601031411,5,"bad, bad app, experience, bad experience, really, really bad, app bad, quality, service, netflix bad"
+T4 · Billing & subscription value,7962,0.23329817158931082,4,"account, money, payment, don, pay, subscription, use, just, want, password"
+T3 · App reliability & updates,5172,0.15154711673699015,3,"app, open, open app, worst, worst app, uninstall, opening, netflix app, error, download"
+T6 · Account access & support,5103,0.1495253164556962,6,"netflix, service, reach, reach netflix, netflix service, netflix app, sorry, try, watch netflix, later"
+T1 · Playback & streaming,6920,0.20276605719643695,1,"screen, update, video, fix, phone, play, work, doesn, watch, black"
+T7 · App reliability & updates,1779,0.05212728551336146,7,"working, app working, stopped working, stopped, working properly, properly, netflix working, working phone, update, days"
+T2 · Content catalog & discovery,5220,0.1529535864978903,2,"movies, good, shows, watch, series, like, movie, new, shows movies, available"

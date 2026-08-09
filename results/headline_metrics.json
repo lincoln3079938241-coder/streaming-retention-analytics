@@ -48,15 +48,84 @@
     "validation": "stratified random entity-level 70/30 holdout plus 5-fold CV on training data; temporal validation unavailable because no timestamp exists"
   },
   "review_analytics": {
-    "negative_share": 0.47965933932907506,
-    "neutral_share": 0.09734891371686143,
-    "positive_share": 0.4229917469540635,
-    "negative_reviews_used_for_topic_model": 30000,
-    "topics": 5
+    "rating_proxy_negative_share": 0.47965933932907506,
+    "rating_proxy_neutral_share": 0.09734891371686143,
+    "rating_proxy_positive_share": 0.4229917469540635,
+    "vader_sentiment": {
+      "method": "VADER compound sentiment on public review text",
+      "thresholds": {
+        "negative": "compound <= -0.05",
+        "neutral": "-0.05 < compound < 0.05",
+        "positive": "compound >= 0.05"
+      },
+      "reviews_scored": 140433,
+      "agreement_with_rating_proxy": 0.6119715451496444,
+      "cohen_kappa": 0.35729162235810297,
+      "vader_label_share": {
+        "Negative": 0.30498529547898284,
+        "Neutral": 0.13516053918950674,
+        "Positive": 0.5598541653315104
+      },
+      "rating_proxy_is_ground_truth": false,
+      "limitations": [
+        "Star bands are a comparison proxy, not human-annotated truth.",
+        "VADER is lexicon-based and can miss sarcasm, context, mixed sentiment, and multilingual text.",
+        "Disagreement examples are anonymized excerpts and retain the review source licence."
+      ]
+    },
+    "topic_model": {
+      "topic_corpus": "Reviews rated 1–2 stars with non-empty text; VADER labels are analyzed independently within this issue-focused corpus",
+      "eligible_topic_rows": 67358,
+      "sample_rows": 30000,
+      "candidate_k": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "winner_method": "NMF",
+      "winner_k": 7,
+      "winner_coherence_npmi": 0.16275595982645366,
+      "winner_topic_separation": 0.9384730259868641,
+      "winner_topic_stability": 1.0,
+      "winner_cross_method_score": 0.7605288428503044,
+      "finalists": [
+        {
+          "method": "LDA",
+          "k": 10,
+          "coherence_npmi": 0.10325580816258041,
+          "topic_separation": 0.7524384412965375,
+          "fit_metric": 833.5008486481445,
+          "fit_metric_name": "perplexity",
+          "selection_score_within_method": 0.2613654184867148,
+          "topic_stability": 0.3256842830372242,
+          "cross_method_score": 0.5139663983503575
+        },
+        {
+          "method": "NMF",
+          "k": 7,
+          "coherence_npmi": 0.16275595982645366,
+          "topic_separation": 0.9384730259868641,
+          "fit_metric": 167.57367942106268,
+          "fit_metric_name": "reconstruction_error",
+          "selection_score_within_method": 0.3823742163231697,
+          "topic_stability": 1.0,
+          "cross_method_score": 0.7605288428503044
+        }
+      ],
+      "selection_rule": "Within each method: NPMI coherence + 0.25×separation with a small complexity penalty; across finalists: 55% rescaled coherence, 30% matched top-term stability, 15% separation.",
+      "time_analysis": "Monthly Topic × Sentiment exported when timestamp parses; rows with fewer than 30 reviews are flagged, not interpreted as trends.",
+      "limitations": "Topics are exploratory summaries of the low-star issue corpus. VADER labels are model outputs, not human truth, and topic-sentiment association is not causal."
+    },
+    "topic_sentiment_rows": 7
   },
   "limitations": [
     "The churn table and review table have no shared user key and were not joined.",
-    "Review sentiment is defined from star scores; NMF is exploratory topic discovery, not causal attribution.",
+    "VADER text sentiment is compared with star-rating bands, but neither is treated as human-annotated ground truth.",
+    "LDA/NMF topics and Topic × Sentiment tests are exploratory corpus associations, not causal attribution.",
     "The 5,000-row churn dataset is synthetic and intentionally engineered for churn modeling; it does not represent Netflix internal production data.",
     "No observation timestamp exists, so post-outcome leakage and temporal generalization cannot be ruled out.",
     "The redundant avg_watch_time_per_day feature is excluded, yet watch_hours and last_login_days still make the synthetic classes unusually separable."

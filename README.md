@@ -2,8 +2,8 @@
 
 **What:** a deliberately separated synthetic-churn benchmark and public-review diagnostic.  
 **Why:** demonstrate how to audit a suspiciously high classifier score without fabricating a join between unrelated datasets.  
-**Method:** entity-level stratified holdout, train-only preprocessing, five-fold CV, feature ablation, confusion matrix, and NMF review topics.  
-**Result:** Random Forest reached **0.998 ROC-AUC** and **0.975 F1** on the synthetic table; removing the dominant engagement signals reduced AUC to **0.649**.
+**Method:** entity-level stratified holdout, train-only preprocessing, feature ablation, VADER text sentiment, LDA-vs-NMF topic selection, Topic × Sentiment, and an experiment design—not an experiment result.
+**Result:** Random Forest reached **0.998 ROC-AUC** and **0.975 F1** on the synthetic table; removing dominant engagement signals reduced AUC to **0.649**. Across 140,433 public reviews, VADER agreed with the star-rating proxy **61.20%** of the time. NMF k=7 outperformed the best LDA candidate on the declared selection rule.
 
 > **Validity warning:** the 5,000-row churn dataset is explicitly synthetic and engineered for churn modeling. It contains no timestamp or outcome cutoff. These metrics are a dataset benchmark—not Netflix production evidence and not a deployable retention estimate.
 
@@ -43,9 +43,32 @@ Five-fold training CV ROC-AUC is 0.9956 ± 0.0004. This stability does **not** e
 
 Watch hours and days since last login account for most Random Forest importance. When both are removed—along with the already excluded derived ratio—ROC-AUC falls from 0.998 to 0.649 and accuracy from 0.975 to 0.611. This is strong evidence that the synthetic generator intentionally separates churn classes through engagement variables. Because timing semantics are undocumented, post-outcome/proxy risk cannot be ruled out.
 
-## Review track
+## Review sentiment track
 
-The review table remains separate: 140,433 parsed Google Play reviews, 47.97% rated 1–2 stars, with five exploratory NMF themes from a fixed sample of 30,000 negative reviews. Topic names summarize top terms and are not validated root causes. The 7,789-title catalog is descriptive only.
+The review table remains separate: 140,433 parsed Google Play reviews, 47.97% rated 1–2 stars. VADER scores review text independently of the rating-band proxy. Exact three-class agreement is **61.20%** and Cohen's κ is **0.357**. This is model-to-proxy comparison—not accuracy against human labels. Anonymized disagreement excerpts show why star ratings, multilingual text, emoji, sarcasm, and mixed sentiment need manual review.
+
+![Text sentiment versus rating proxy](figures/08_sentiment_agreement.png)
+
+## LDA vs NMF topic selection
+
+Topic discovery uses a fixed 30,000-row sample from 67,358 non-empty 1–2-star reviews. Candidate k=4–10 is compared on NPMI coherence, topic separation, and matched top-term stability across random seeds.
+
+| Best candidate | k | NPMI coherence | Separation | Stability |
+|---|---:|---:|---:|---:|
+| LDA | 10 | 0.103 | 0.752 | 0.326 |
+| **NMF** | **7** | **0.163** | **0.938** | **1.000** |
+
+NMF k=7 remains the portfolio model because it produced stronger coherence, much higher stability, clearer separation, and more interviewable product themes. LDA was genuinely executed; it was not selected to force a resume keyword.
+
+## Topic × Sentiment × Time
+
+The selected model assigns all 67,358 low-star reviews to one of seven issue themes. **Billing & subscription value** is the largest contributor to VADER-negative feedback: 7,962 negative reviews, **23.33%** of all VADER-negative reviews in the issue corpus, with a **54.90%** negative share. A smaller “bad experience” theme has the highest negative rate (**87.26%**) but contributes only **5.78%**, so scale and rate lead to different priorities.
+
+A chi-square test finds topic assignment associated with VADER label (χ²=2,596.23, p<0.001), but effect size is modest (Cramér's V=0.139) and does not imply causality. Monthly Topic × Sentiment is exported for 2018-09 to 2025-10; topic-months below 30 reviews are flagged and no manufactured trend is claimed.
+
+![Topic sentiment diagnostic](figures/09_topic_sentiment.png)
+
+The review evidence supports a **payment-recovery experiment design** with a pre-specified 24-hour recovery metric and guardrails. No experiment was run and no uplift is reported. The 7,789-title catalog remains descriptive only.
 
 ## Reproduce
 
@@ -55,8 +78,8 @@ python -m venv .venv
 .venv/Scripts/python src/pipeline.py --data-dir "PATH/TO/DATA" --output-dir .
 ```
 
-See [NETFLIX_MODEL_AUDIT.md](NETFLIX_MODEL_AUDIT.md) for all 15 leakage checks and [DATA_NOTE.md](DATA_NOTE.md) for source licences.
+See [NETFLIX_MODEL_AUDIT.md](NETFLIX_MODEL_AUDIT.md) for all 15 leakage checks, [EXPERIMENT_DESIGN.md](EXPERIMENT_DESIGN.md) for the unexecuted A/B design, and [DATA_NOTE.md](DATA_NOTE.md) for source licences.
 
 ## Limitations
 
-Synthetic, intentionally engineered churn data; no observation timestamp; possible label-proxy/post-outcome risk; no external or temporal validation; no shared key between churn and reviews; rating bands rather than learned sentiment; exploratory topics. No real retention, revenue, or intervention impact is claimed.
+Synthetic, intentionally engineered churn data; no churn observation timestamp; possible label-proxy/post-outcome risk; no external or temporal churn validation; no shared key between churn and reviews; VADER is lexicon-based and not human truth; topics and significance tests are exploratory associations. No real retention, revenue, experiment result, or intervention impact is claimed.
