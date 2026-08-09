@@ -1,0 +1,64 @@
+{
+  "dataset": {
+    "churn_customers": 5000,
+    "reviews": 140433,
+    "catalog_titles": 7789,
+    "churn_rate": 0.503
+  },
+  "churn_model": {
+    "best_model": "Random Forest",
+    "best_test_metrics": {
+      "model": "Random Forest",
+      "accuracy": 0.9753333333333334,
+      "precision": 0.9748344370860927,
+      "recall": 0.9761273209549072,
+      "f1": 0.975480450629556,
+      "roc_auc": 0.9975074846573413,
+      "pr_auc": 0.9976646040823424,
+      "cv_roc_auc_mean": 0.9955900210957005,
+      "cv_roc_auc_std": 0.00035296189206415713
+    },
+    "confusion_matrix": {
+      "tn": 727,
+      "fp": 19,
+      "fn": 18,
+      "tp": 736
+    },
+    "train_rows": 3500,
+    "test_rows": 1500,
+    "train_class_counts": {
+      "0": 1739,
+      "1": 1761
+    },
+    "test_class_counts": {
+      "0": 746,
+      "1": 754
+    },
+    "excluded_derived_feature": "avg_watch_time_per_day",
+    "behavior_ablation": {
+      "model": "Random Forest without watch_hours, last_login_days, or derived avg_watch_time_per_day",
+      "accuracy": 0.6113333333333333,
+      "precision": 0.5912486659551761,
+      "recall": 0.7347480106100795,
+      "f1": 0.6552335895919574,
+      "roc_auc": 0.6489749041750521,
+      "pr_auc": 0.6246921713625699
+    },
+    "models_compared": 2,
+    "validation": "stratified random entity-level 70/30 holdout plus 5-fold CV on training data; temporal validation unavailable because no timestamp exists"
+  },
+  "review_analytics": {
+    "negative_share": 0.47965933932907506,
+    "neutral_share": 0.09734891371686143,
+    "positive_share": 0.4229917469540635,
+    "negative_reviews_used_for_topic_model": 30000,
+    "topics": 5
+  },
+  "limitations": [
+    "The churn table and review table have no shared user key and were not joined.",
+    "Review sentiment is defined from star scores; NMF is exploratory topic discovery, not causal attribution.",
+    "The 5,000-row churn dataset is synthetic and intentionally engineered for churn modeling; it does not represent Netflix internal production data.",
+    "No observation timestamp exists, so post-outcome leakage and temporal generalization cannot be ruled out.",
+    "The redundant avg_watch_time_per_day feature is excluded, yet watch_hours and last_login_days still make the synthetic classes unusually separable."
+  ]
+}

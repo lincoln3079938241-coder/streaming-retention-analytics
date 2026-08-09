@@ -1,0 +1,61 @@
+{
+  "target": "churned",
+  "target_source": "provided binary column; not constructed by this pipeline",
+  "total_rows": 5000,
+  "train_rows": 3500,
+  "test_rows": 1500,
+  "overall_class_counts": {
+    "0": 2485,
+    "1": 2515
+  },
+  "train_class_counts": {
+    "0": 1739,
+    "1": 1761
+  },
+  "test_class_counts": {
+    "0": 746,
+    "1": 754
+  },
+  "unique_customer_ids": 5000,
+  "duplicate_customer_ids": 0,
+  "exact_duplicate_rows": 0,
+  "exact_duplicate_feature_rows_excluding_id_and_target": 0,
+  "model_features": [
+    "age",
+    "gender",
+    "subscription_type",
+    "watch_hours",
+    "last_login_days",
+    "region",
+    "device",
+    "monthly_fee",
+    "payment_method",
+    "number_of_profiles",
+    "favorite_genre"
+  ],
+  "excluded_fields": [
+    "churned",
+    "customer_id",
+    "avg_watch_time_per_day"
+  ],
+  "derived_avg_watch_time_formula_match_rate": 0.9858,
+  "preprocessing_scope": "imputer, scaler, and encoder are inside sklearn Pipeline and fit on training folds only",
+  "entity_split": "one row per unique customer; no repeated entity available for group split",
+  "temporal_split": "not possible: churn table contains no timestamp or observation/cutoff date",
+  "nlp_target_overlap": "none: review text is analyzed separately and never enters the churn classifier",
+  "primary_confusion_matrix": {
+    "tn": 727,
+    "fp": 19,
+    "fn": 18,
+    "tp": 736
+  },
+  "behavior_ablation": {
+    "model": "Random Forest without watch_hours, last_login_days, or derived avg_watch_time_per_day",
+    "accuracy": 0.6113333333333333,
+    "precision": 0.5912486659551761,
+    "recall": 0.7347480106100795,
+    "f1": 0.6552335895919574,
+    "roc_auc": 0.6489749041750521,
+    "pr_auc": 0.6246921713625699
+  }
+}

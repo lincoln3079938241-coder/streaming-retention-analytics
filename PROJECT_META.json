@@ -1,0 +1,33 @@
+{
+  "slug": "streaming-retention-analytics",
+  "title": "Streaming Retention Analytics",
+  "rank": 3,
+  "score": 82,
+  "score_breakdown": {
+    "business_value": 13,
+    "technical_depth": 17,
+    "data_analysis_depth": 16,
+    "visualization": 9,
+    "engineering_quality": 9,
+    "interview_explainability": 10,
+    "portfolio_differentiation": 8
+  },
+  "status": "ready-with-synthetic-data-warning",
+  "roles": [
+    "Data Analyst",
+    "Data Scientist",
+    "Data Product",
+    "AI Product"
+  ],
+  "headline_metrics": {
+    "synthetic_churn_rows": 5000,
+    "test_rows": 1500,
+    "test_roc_auc": 0.9975074847,
+    "test_f1": 0.9754804506,
+    "ablation_roc_auc": 0.6489749042,
+    "reviews": 140433
+  },
+  "data_included": false,
+  "license": "MIT for code; source datasets retain CC licences",
+  "last_verified": "2026-08-09"
+}

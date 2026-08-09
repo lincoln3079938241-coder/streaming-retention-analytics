@@ -1,0 +1,2 @@
+model,accuracy,precision,recall,f1,roc_auc,pr_auc
+"Random Forest without watch_hours, last_login_days, or derived avg_watch_time_per_day",0.6113333333333333,0.5912486659551761,0.7347480106100795,0.6552335895919574,0.6489749041750521,0.6246921713625699
