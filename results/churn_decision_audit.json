@@ -1,0 +1,39 @@
+{
+  "cohort": "synthetic holdout; observations are not time-stamped",
+  "model": "Random Forest",
+  "threshold": 0.5,
+  "holdout_size": 1500,
+  "churn_prevalence": 0.5026666666666667,
+  "counts": {
+    "tn": 727,
+    "fp": 19,
+    "fn": 18,
+    "tp": 736
+  },
+  "recomputed_from_counts": {
+    "accuracy": 0.9753333333333334,
+    "precision": 0.9748344370860927,
+    "recall": 0.9761273209549072,
+    "f1": 0.975480450629556,
+    "specificity": 0.9745308310991957,
+    "false_positive_rate": 0.02546916890080429
+  },
+  "wilson_95pct": {
+    "recall": [
+      0.9625807814396248,
+      0.9848469313663057
+    ],
+    "false_positive_rate": [
+      0.01636478003982325,
+      0.03943562727094331
+    ],
+    "scope": "Binomial intervals conditional on this synthetic cohort and threshold"
+  },
+  "published_ranking_scores": {
+    "roc_auc": 0.9975074846573413,
+    "pr_auc": 0.9976646040823424,
+    "no_skill_pr_auc": 0.5026666666666667,
+    "ablation_roc_auc": 0.6489749041750521,
+    "ablation_pr_auc": 0.6246921713625699
+  }
+}

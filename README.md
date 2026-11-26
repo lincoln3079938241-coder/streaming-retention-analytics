@@ -37,6 +37,12 @@
 
 Five-fold training CV ROC-AUC is 0.9956 ± 0.0004. This stability does **not** establish external validity; it only shows that random partitions of the same synthetic generator remain easy.
 
+### Audit the 0.5 threshold
+
+The [public decision audit](results/churn_decision_audit.json) recomputes accuracy, precision, recall, and F1 from the 1,500 published confusion counts and checks them against the model table. At the 0.5 decision threshold, recall is **97.61%** (736/754) and the false-positive rate is **2.55%** (19/746). Their 95% Wilson intervals are **96.26–98.48%** and **1.64–3.94%**. These intervals describe binomial uncertainty within the fixed synthetic holdout. Its positive-class prevalence is **50.27%**, the no-skill average-precision baseline. Average precision and ROC-AUC are taken from the ranking artifact because confusion counts alone cannot recover them.
+
+Run `python src/audit_churn_report.py` to generate the report from the public CSVs. Add `--results-dir PATH/TO/RERUN/results` to check a new pipeline output. The script uses the Python standard library.
+
 ![Holdout confusion matrix](figures/07_model_confusion_matrix.png)
 
 ## Why the task is so easy
@@ -58,7 +64,7 @@ Topic discovery uses a fixed 30,000-row sample from 67,358 non-empty 1–2-star 
 | LDA | 10 | 0.103 | 0.752 | 0.326 |
 | **NMF** | **7** | **0.163** | **0.938** | **1.000** |
 
-NMF k=7 remains the portfolio model because it produced stronger coherence, much higher stability, clearer separation, and more interviewable product themes. LDA was genuinely executed; it was not selected to force a resume keyword.
+NMF k=7 produced stronger coherence, higher stability and clearer separation, which supports using its themes in the diagnostic.
 
 ## Topic × Sentiment × Time
 
