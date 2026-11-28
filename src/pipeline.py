@@ -33,8 +33,14 @@ from sklearn.decomposition import LatentDirichletAllocation, NMF
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from scipy.optimize import linear_sum_assignment
-from scipy.stats import chi2_contingency
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+
+from pandas.api.types import is_datetime64_any_dtype
+
+if __package__:
+    from .topic_assignment import assign_topics, topic_coverage, topic_sentiment_association
+else:
+    from topic_assignment import assign_topics, topic_coverage, topic_sentiment_association
 
 
 COLORS = ["#E50914", "#221F1F", "#B81D24", "#F5F5F1", "#6C5CE7", "#2D9CDB"]
@@ -250,6 +256,102 @@ def fit_topic_model(method: str, k: int, matrix, seed: int):
     return model, weights
 
 
+def write_topic_profiles(
+    reviews: pd.DataFrame, topics: pd.DataFrame, results: Path, figures: Path
+) -> tuple[pd.DataFrame, dict]:
+    coverage, monthly_coverage = topic_coverage(reviews)
+    (results / "topic_assignment_coverage.json").write_text(json.dumps(coverage, indent=2), encoding="utf-8")
+    monthly_coverage.to_csv(results / "monthly_topic_coverage.csv", index=False)
+
+    topic_sentiment = reviews.groupby(["topic_id", "topic_label"], as_index=False).agg(
+        reviews=("content", "size"),
+        mean_text_sentiment_score=("text_sentiment_score", "mean"),
+        sentiment_score_std=("text_sentiment_score", "std"),
+        vader_negative_share=("text_sentiment_label", lambda s: (s == "Negative").mean()),
+        rating_text_disagreement_rate=("sentiment_agreement", lambda s: 1 - s.mean()),
+        vader_negative_reviews=("text_sentiment_label", lambda s: int((s == "Negative").sum())),
+        mean_topic_strength=("topic_strength", "mean"),
+    )
+    topic_sentiment["review_share"] = topic_sentiment["reviews"] / (len(reviews) or np.nan)
+    topic_sentiment["negative_review_contribution"] = (
+        topic_sentiment["vader_negative_reviews"] / (coverage["vader_negative_reviews"] or np.nan)
+    )
+    topic_sentiment = topic_sentiment.sort_values("vader_negative_share", ascending=False)
+    topic_sentiment.to_csv(results / "topic_sentiment_summary.csv", index=False)
+
+    significance = topic_sentiment_association(reviews)
+    (results / "topic_sentiment_significance.json").write_text(json.dumps(significance, indent=2), encoding="utf-8")
+
+    at = reviews.get("at")
+    timestamped = (
+        reviews.loc[at.notna()].assign(month=at.dt.strftime("%Y-%m"))
+        if at is not None and is_datetime64_any_dtype(at.dtype)
+        else reviews.iloc[:0].assign(month="")
+    )
+    monthly = timestamped.groupby(["month", "topic_id", "topic_label"], as_index=False).agg(
+        reviews=("content", "size"),
+        mean_text_sentiment_score=("text_sentiment_score", "mean"),
+        vader_negative_share=("text_sentiment_label", lambda s: (s == "Negative").mean()),
+    )
+    monthly["meets_minimum_n"] = monthly["reviews"] >= 30
+    monthly.to_csv(results / "monthly_topic_sentiment.csv", index=False)
+
+    negative_topics = topic_sentiment[
+        ["topic_label", "vader_negative_reviews", "negative_review_contribution", "topic_id"]
+    ].merge(topics[["topic_id", "top_terms"]], on="topic_id", how="left")
+    negative_topics.to_csv(results / "negative_review_topics.csv", index=False)
+
+    for data, metric, filename, label, empty_message, color in (
+        (
+            negative_topics, "negative_review_contribution", "06_negative_review_topics.png",
+            "Share of all VADER-negative reviews in eligible corpus (%)",
+            "No VADER-negative reviews in the eligible corpus", COLORS[2],
+        ),
+        (
+            topic_sentiment, "vader_negative_share", "09_topic_sentiment.png",
+            "VADER-negative share within each group (%)",
+            "No eligible reviews to profile", COLORS[0],
+        ),
+    ):
+        plotted = data.dropna(subset=[metric]).sort_values(metric)
+        fig, ax = plt.subplots(figsize=(9.2, 5.2))
+        ax.set_title(f"Topic and Unassigned Reviews ({coverage['assigned_reviews']:,}/{len(reviews):,} assigned)")
+        if plotted.empty:
+            ax.text(0.5, 0.5, empty_message, ha="center", va="center", transform=ax.transAxes)
+            ax.set_axis_off()
+        else:
+            colors = np.where(plotted["topic_id"].eq(0), "#686B76", color)
+            ax.barh(plotted["topic_label"], plotted[metric] * 100, height=0.55, color=colors)
+            ax.set_xlabel(label)
+        savefig(figures / filename)
+
+    return topic_sentiment, coverage
+
+
+def report_unavailable_topics(
+    reviews: pd.DataFrame, results: Path, figures: Path, sample_rows: int, reason: str
+) -> tuple[pd.DataFrame, dict]:
+    topics = pd.DataFrame(columns=["topic_id", "topic_label", "top_terms"])
+    topics.to_csv(results / "topic_model_topics.csv", index=False)
+    pd.DataFrame(columns=[
+        "method", "k", "coherence_npmi", "topic_separation", "fit_metric", "fit_metric_name",
+        "selection_score_within_method", "topic_stability", "portfolio_selected",
+    ]).to_csv(results / "topic_model_comparison.csv", index=False)
+    reviews = reviews.assign(**assign_topics(reviews["content"], None, None, []))
+    profiles, coverage = write_topic_profiles(reviews, topics, results, figures)
+    selection = {
+        "status": "model_unavailable",
+        "reason": reason,
+        "winner_method": None,
+        "winner_k": None,
+        "eligible_topic_rows": len(reviews),
+        "sample_rows": sample_rows,
+        "assignment_coverage": coverage,
+    }
+    (results / "topic_model_selection.json").write_text(json.dumps(selection, indent=2), encoding="utf-8")
+    return profiles, selection
+
+
 def run_topic_analysis(reviews: pd.DataFrame, results: Path, figures: Path) -> tuple[pd.DataFrame, dict]:
     """Compare LDA and NMF, select transparently, then profile Topic × Sentiment × Time."""
     all_valid = reviews[reviews["content"].str.strip().ne("")].copy()
@@ -260,7 +362,18 @@ def run_topic_analysis(reviews: pd.DataFrame, results: Path, figures: Path) -> t
     vectorizer_kwargs = dict(stop_words="english", max_df=0.90, min_df=20, max_features=2500, ngram_range=(1, 2))
     count_vectorizer = CountVectorizer(**vectorizer_kwargs)
     tfidf_vectorizer = TfidfVectorizer(**vectorizer_kwargs)
-    X_count = count_vectorizer.fit_transform(sample["content"])
+    if sample.empty:
+        return report_unavailable_topics(valid, results, figures, 0, "No eligible low-star reviews")
+    try:
+        X_count = count_vectorizer.fit_transform(sample["content"])
+    except ValueError as exc:
+        # With fixed vectorizer settings and normalized string input, this signals
+        # an empty candidate vocabulary or impossible document-frequency cutoffs.
+        return report_unavailable_topics(valid, results, figures, len(sample), str(exc))
+    max_k = min(10, *X_count.shape)
+    if max_k < 4:
+        return report_unavailable_topics(valid, results, figures, len(sample), "Fewer than four eligible terms")
+    candidate_k = range(4, max_k + 1)
     X_tfidf = tfidf_vectorizer.fit_transform(sample["content"])
     vectors = {"LDA": (count_vectorizer, X_count), "NMF": (tfidf_vectorizer, X_tfidf)}
 
@@ -271,7 +384,7 @@ def run_topic_analysis(reviews: pd.DataFrame, results: Path, figures: Path) -> t
         binary_for_coherence = CountVectorizer(
             vocabulary=vectorizer.vocabulary_, binary=True, stop_words="english", ngram_range=(1, 2)
         ).transform(sample["content"])
-        for k in range(4, 11):
+        for k in candidate_k:
             model, weights = fit_topic_model(method, k, matrix, RANDOM_STATE)
             coherence = topic_coherence_npmi(model.components_, binary_for_coherence)
             separation = topic_separation(model.components_)
@@ -318,7 +431,7 @@ def run_topic_analysis(reviews: pd.DataFrame, results: Path, figures: Path) -> t
     comparison["portfolio_selected"] = (comparison["method"] == winner_method) & (comparison["k"] == winner_k)
     comparison.to_csv(results / "topic_model_comparison.csv", index=False)
 
-    vectorizer, sample_matrix = vectors[winner_method]
+    vectorizer, _ = vectors[winner_method]
     winner_model = fitted[(winner_method, winner_k)][0]
     terms = vectorizer.get_feature_names_out()
     topic_rows = []
@@ -331,68 +444,15 @@ def run_topic_analysis(reviews: pd.DataFrame, results: Path, figures: Path) -> t
     topics = pd.DataFrame(topic_rows)
     topics.to_csv(results / "topic_model_topics.csv", index=False)
 
-    all_matrix = vectorizer.transform(valid["content"])
-    all_weights = winner_model.transform(all_matrix)
-    valid["topic_id"] = all_weights.argmax(axis=1) + 1
-    valid["topic_label"] = valid["topic_id"].map(dict(enumerate(labels, 1)))
-    valid["topic_strength"] = all_weights.max(axis=1)
-
-    negative_total = int((valid["text_sentiment_label"] == "Negative").sum())
-    topic_sentiment = valid.groupby(["topic_id", "topic_label"], as_index=False).agg(
-        reviews=("content", "size"),
-        mean_text_sentiment_score=("text_sentiment_score", "mean"),
-        sentiment_score_std=("text_sentiment_score", "std"),
-        vader_negative_share=("text_sentiment_label", lambda s: (s == "Negative").mean()),
-        rating_text_disagreement_rate=("sentiment_agreement", lambda s: 1 - s.mean()),
-        vader_negative_reviews=("text_sentiment_label", lambda s: int((s == "Negative").sum())),
-        mean_topic_strength=("topic_strength", "mean"),
-    )
-    topic_sentiment["review_share"] = topic_sentiment["reviews"] / len(valid)
-    topic_sentiment["negative_review_contribution"] = topic_sentiment["vader_negative_reviews"] / max(1, negative_total)
-    topic_sentiment = topic_sentiment.sort_values("vader_negative_share", ascending=False)
-    topic_sentiment.to_csv(results / "topic_sentiment_summary.csv", index=False)
-
-    contingency = pd.crosstab(valid["topic_label"], valid["text_sentiment_label"])
-    chi2, p_value, dof, _ = chi2_contingency(contingency)
-    n = contingency.to_numpy().sum()
-    cramers_v = float(np.sqrt((chi2 / n) / max(1, min(contingency.shape) - 1)))
-    significance = {
-        "test": "chi-square test of association: selected topic assignment × VADER sentiment label",
-        "chi_square": float(chi2), "degrees_of_freedom": int(dof), "p_value": float(p_value), "cramers_v": cramers_v,
-        "rows": int(n),
-        "interpretation": "descriptive association in public reviews; statistical significance does not imply a causal product effect",
-    }
-    (results / "topic_sentiment_significance.json").write_text(json.dumps(significance, indent=2), encoding="utf-8")
-
-    monthly = valid.dropna(subset=["at"]).groupby(["month", "topic_id", "topic_label"], as_index=False).agg(
-        reviews=("content", "size"),
-        mean_text_sentiment_score=("text_sentiment_score", "mean"),
-        vader_negative_share=("text_sentiment_label", lambda s: (s == "Negative").mean()),
-    )
-    monthly["meets_minimum_n"] = monthly["reviews"] >= 30
-    monthly.to_csv(results / "monthly_topic_sentiment.csv", index=False)
-
-    negative_topics = topic_sentiment[["topic_label", "vader_negative_reviews", "negative_review_contribution"]].merge(topics, on="topic_label", how="left")
-    negative_topics.to_csv(results / "negative_review_topics.csv", index=False)
-    plot = negative_topics.sort_values("negative_review_contribution")
-    fig, ax = plt.subplots(figsize=(8.8, 5.0))
-    ax.barh(plot["topic_label"], plot["negative_review_contribution"] * 100, color=COLORS[2])
-    ax.set(title="Contribution to VADER-Negative Reviews by Topic", xlabel="Share of all VADER-negative reviews (%)", ylabel="")
-    savefig(figures / "06_negative_review_topics.png")
-
-    plot2 = topic_sentiment.sort_values("vader_negative_share")
-    y = np.arange(len(plot2))
-    fig, ax = plt.subplots(figsize=(9.2, 5.2))
-    ax.barh(y, plot2["vader_negative_share"] * 100, height=0.55, label="VADER text negative", color=COLORS[0])
-    ax.set_yticks(y, plot2["topic_label"])
-    ax.set(title="Topic × Sentiment within 1–2 Star Reviews", xlabel="VADER-negative share (%)", ylabel="")
-    savefig(figures / "09_topic_sentiment.png")
+    valid = valid.assign(**assign_topics(valid["content"], vectorizer, winner_model, labels))
+    topic_sentiment, coverage = write_topic_profiles(valid, topics, results, figures)
 
     selection = {
         "topic_corpus": "Reviews rated 1–2 stars with non-empty text; VADER labels are analyzed independently within this issue-focused corpus",
         "eligible_topic_rows": int(len(valid)),
         "sample_rows": int(len(sample)),
-        "candidate_k": list(range(4, 11)),
+        "candidate_k": list(candidate_k),
+        "assignment_coverage": coverage,
         "winner_method": winner_method,
         "winner_k": winner_k,
         "winner_coherence_npmi": float(winner["coherence_npmi"]),
@@ -401,7 +461,8 @@ def run_topic_analysis(reviews: pd.DataFrame, results: Path, figures: Path) -> t
         "winner_cross_method_score": float(winner["cross_method_score"]),
         "finalists": finalists.to_dict(orient="records"),
         "selection_rule": "Within each method: NPMI coherence + 0.25×separation with a small complexity penalty; across finalists: 55% rescaled coherence, 30% matched top-term stability, 15% separation.",
-        "time_analysis": "Monthly Topic × Sentiment exported when timestamp parses; rows with fewer than 30 reviews are flagged, not interpreted as trends.",
+        "time_analysis": "Monthly topic/sentiment and assignment coverage use only parsed timestamps. Topic-months below 30 reviews are flagged.",
+        "assignment_note": "Unassigned is included in corpus shares and excluded from the Topic × VADER association test.",
         "limitations": "Topics are exploratory summaries of the low-star issue corpus. VADER labels are model outputs, not human truth, and topic-sentiment association is not causal.",
     }
     (results / "topic_model_selection.json").write_text(json.dumps(selection, indent=2, ensure_ascii=False, default=float), encoding="utf-8")

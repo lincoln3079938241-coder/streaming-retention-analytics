@@ -68,20 +68,36 @@ NMF k=7 produced stronger coherence, higher stability and clearer separation, wh
 
 ## Topic × Sentiment × Time
 
-The selected model assigns all 67,358 low-star reviews to one of seven issue themes. **Billing & subscription value** is the largest contributor to VADER-negative feedback: 7,962 negative reviews, **23.33%** of all VADER-negative reviews in the issue corpus, with a **54.90%** negative share. A smaller “bad experience” theme has the highest negative rate (**87.26%**) but contributes only **5.78%**, so scale and rate lead to different priorities.
+The archived run assigns all 67,358 low-star reviews to seven issue themes. It applied the top-weight rule to every row, including rows without usable topic evidence. **Billing & subscription value** is the largest contributor to VADER-negative feedback: 7,962 negative reviews, **23.33%** of all VADER-negative reviews in the issue corpus, with a **54.90%** negative share. A smaller “bad experience” theme has the highest negative rate (**87.26%**) but contributes only **5.78%**, so scale and rate lead to different priorities.
 
-A chi-square test finds topic assignment associated with VADER label (χ²=2,596.23, p<0.001), but effect size is modest (Cramér's V=0.139) and does not imply causality. Monthly Topic × Sentiment is exported for 2018-09 to 2025-10; topic-months below 30 reviews are flagged and no manufactured trend is claimed.
+In that archived run, a chi-square test finds topic assignment associated with VADER label (χ²=2,596.23, p<0.001), but effect size is modest (Cramér's V=0.139) and does not imply causality. Monthly Topic × Sentiment is exported for 2018-09 to 2025-10; topic-months below 30 reviews are flagged and no manufactured trend is claimed.
 
 ![Topic sentiment diagnostic](figures/09_topic_sentiment.png)
 
 The review evidence supports a **payment-recovery experiment design** with a pre-specified 24-hour recovery metric and guardrails. No experiment was run and no uplift is reported. The 7,789-title catalog remains descriptive only.
+
+### Unassigned topic coverage
+
+The updated pipeline reports a review as **Unassigned** when its text has no model-vocabulary hits,
+when its topic weights have no positive finite signal, or when the eligible corpus cannot support model fitting.
+For a new run, topic and Unassigned review shares use all eligible non-empty 1–2-star reviews. Negative contribution
+shares use all VADER-negative reviews in that same corpus. The association test uses assigned reviews only.
+
+A new run writes overall counts and reasons to `results/topic_assignment_coverage.json` and monthly coverage to
+`results/monthly_topic_coverage.csv`. Monthly counts use parsed UTC review timestamps. The overall report counts
+the rows excluded from the monthly breakdown. The archived figures and metrics above are from the original run.
+The original review snapshot is needed to quantify how many of those rows would now be unassigned.
+
+The synthetic regression tests fit both LDA and NMF. They check vocabulary misses, zero-weight predictions,
+count conservation, missing timestamps, and the association test denominator.
 
 ## Reproduce
 
 ```bash
 python -m venv .venv
 .venv/Scripts/pip install -r requirements.txt
-.venv/Scripts/python src/pipeline.py --data-dir "PATH/TO/DATA" --output-dir .
+.venv/Scripts/python src/pipeline.py --data-dir "PATH/TO/DATA" --output-dir rerun
+.venv/Scripts/python -m unittest discover -s tests -v
 ```
 
 See [NETFLIX_MODEL_AUDIT.md](NETFLIX_MODEL_AUDIT.md) for all 15 leakage checks, [EXPERIMENT_DESIGN.md](EXPERIMENT_DESIGN.md) for the unexecuted A/B design, and [DATA_NOTE.md](DATA_NOTE.md) for source licences.

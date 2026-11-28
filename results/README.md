@@ -1,5 +1,7 @@
 # Result Dictionary
 
+These checked-in review tables are from the archived run. A new pipeline run exports Unassigned topic coverage in a separate output directory.
+
 - `headline_metrics.json` — canonical rerun metrics and limitations.
 - `model_split_audit.json` — target, IDs, duplicates, class split, preprocessing, derived proxy, confusion matrix, and ablation.
 - `churn_model_metrics.csv` — Logistic Regression and Random Forest holdout/CV metrics.
